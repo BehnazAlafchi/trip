@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0ea5e9">
+  <title>کامپیوتر سفری</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: Tahoma, sans-serif;
+      background: linear-gradient(160deg, #0f172a, #1e293b);
+      color: #f1f5f9;
+      min-height: 100vh;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    h1 { font-size: 1.2rem; text-align: center; color: #38bdf8; }
+
+    .main-card {
+      background: rgba(255,255,255,0.06);
+      border-radius: 18px;
+      padding: 20px;
+      text-align: center;
+      backdrop-filter: blur(8px);
+    }
+    .big-distance {
+      font-size: 3.2rem;
+      font-weight: bold;
+      color: #22d3ee;
+      letter-spacing: 1px;
+      line-height: 1.1;
+    }
+    .big-label { font-size: 0.9rem; color: #94a3b8; }
+
+    .progress {
+      width: 100%;
+      height: 16px;
+      background: #334155;
+      border-radius: 10px;
+      overflow: hidden;
+      margin: 12px 0 6px;
+    }
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #22d3ee, #10b981);
+      transition: width 0.5s;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .tile {
+      background: rgba(255,255,255,0.06);
+      border-radius: 14px;
+      padding: 14px;
+      text-align: center;
+    }
+    .tile .val {
+      font-size: 1.8rem;
+      font-weight: bold;
+      color: #f1f5f9;
+    }
+    .tile .val.speed { color: #fbbf24; }
+    .tile .val.avg   { color: #34d399; }
+    .tile .val.today { color: #a78bfa; }
+    .tile .lbl { font-size: 0.75rem; color: #94a3b8; margin-top: 2px; }
+    .tile .unit { font-size: 0.9rem; color: #64748b; }
+
+    .badge {
+      display: inline-block;
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      background: #334155;
+      color: #94a3b8;
+      margin-top: 10px;
+    }
+    .badge.driving { background: #064e3b; color: #34d399; }
+    .badge.stopped { background: #7f1d1d; color: #fca5a5; }
+    .badge.done    { background: #a16207; color: #fde047; animation: pulse 1s infinite; }
+    @keyframes pulse { 50% { opacity: 0.5; } }
+
+    .controls { display: flex; gap: 10px; }
+    .btn {
+      flex: 1;
+      padding: 16px;
+      border: none;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+      font-family: inherit;
+      transition: transform 0.1s;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    #startBtn { background: #10b981; color: white; }
+    #stopBtn  { background: #ef4444; color: white; }
+    #resetBtn { background: #475569; color: white; }
+    #installBtn {
+      display: none;
+      width: 100%;
+      background: #6366f1;
+      color: white;
+      padding: 14px;
+      border: none;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .alert-box {
+      display: none;
+      background: #fef3c7;
+      color: #92400e;
+      border-radius: 14px;
+      padding: 16px;
+      text-align: center;
+      font-weight: bold;
+      animation: pulse 1.2s infinite;
+    }
+    .alert-box.show { display: block; }
+
+    .warning {
+      font-size: 0.7rem;
+      color: #94a3b8;
+      text-align: center;
+      line-height: 1.6;
+      padding: 4px;
+    }
+  </style>
+</head>
+<body>
+  <h1>🚗 کامپیوتر سفری</h1>
+
+  <!-- هشدار سرویس -->
+  <div class="alert-box" id="serviceAlert">
+    ⚠️ وقت سرویس ماشین است!<br>
+    <span style="font-size:0.85rem;font-weight:normal">به ۵۰۰۰ کیلومتر رسیدید</span>
+  </div>
+
+  <!-- کارت اصلی -->
+  <div class="main-card">
+    <div class="big-distance" id="distKm">0.00</div>
+    <div class="big-label">کیلومتر طی شده</div>
+    <div class="progress"><div class="progress-bar" id="bar"></div></div>
+    <div class="big-label" id="goalText">هدف: 5000 km — 0.0%</div>
+    <span class="badge" id="badge">غیرفعال</span>
+  </div>
+
+  <!-- چهار کاشی سرعت -->
+  <div class="grid">
+    <div class="tile">
+      <div class="val speed" id="speed">0</div>
+      <div class="lbl">سرعت لحظه‌ای <span class="unit">km/h</span></div>
+    </div>
+    <div class="tile">
+      <div class="val avg" id="avgSpeed">0</div>
+      <div class="lbl">سرعت متوسط <span class="unit">km/h</span></div>
+    </div>
+    <div class="tile">
+      <div class="val today" id="today">0.00</div>
+      <div class="lbl">مسافت امروز <span class="unit">km</span></div>
+    </div>
+    <div class="tile">
+      <div class="val" id="acc">–</div>
+      <div class="lbl">دقت GPS <span class="unit">m</span></div>
+    </div>
+  </div>
+
+  <!-- کنترل‌ها -->
+  <div class="controls">
+    <button class="btn" id="startBtn">▶ شروع</button>
+    <button class="btn" id="stopBtn" disabled>⏸ توقف</button>
+    <button class="btn" id="resetBtn">↺ صفر</button>
+  </div>
+
+  <button id="installBtn">📲 نصب روی گوشی</button>
+
+  <p class="warning">
+    ⚠️ برای کار درست، صفحه را روشن نگه دارید.<br>
+    GPS دقیق باتری مصرف می‌کند.
+  </p>
+
+  <script>
+    // ==================== تنظیمات ====================
+    const GOAL_KM          = 5000;   // هدف سرویس
+    const DRIVING_SPEED    = 8;      // km/h - آستانه تشخیص حرکت
+    const MIN_ACCURACY     = 40;     // متر - دقت قابل قبول GPS
+    const MIN_DISTANCE     = 5;      // متر - حداقل جابجایی واقعی
+    const MAX_SPEED        = 200;    // km/h - فیلتر خطای GPS
+    const AVG_WINDOW       = 30;     // تعداد نمونه برای میانگین متحرک
+    // ===============================================
+
+    const $ = id => document.getElementById(id);
+    const distEl     = $('distKm');
+    const barEl      = $('bar');
+    const goalText   = $('goalText');
+    const speedEl    = $('speed');
+    const avgEl      = $('avgSpeed');
+    const todayEl    = $('today');
+    const accEl      = $('acc');
+    const badge      = $('badge');
+    const alertBox   = $('serviceAlert');
+    const startBtn   = $('startBtn');
+    const stopBtn    = $('stopBtn');
+    const resetBtn   = $('resetBtn');
+    const installBtn = $('installBtn');
+
+    let watchId = null;
+    let lastPos = null;
+    let totalKm = parseFloat(localStorage.getItem('totalKm') || '0');
+    let todayKm = parseFloat(localStorage.getItem('todayKm') || '0');
+    let todayDate = localStorage.getItem('todayDate') || new Date().toDateString();
+    let notified = localStorage.getItem('notified') === '1';
+
+    // برای میانگین متحرک
+    let speedSamples = [];
+    let sessionStartTime = null;
+    let sessionStartKm = 0;
+
+    // ریست روزانه
+    if (todayDate !== new Date().toDateString()) {
+      todayKm = 0;
+      todayDate = new Date().toDateString();
+      localStorage.setItem('todayKm', '0');
+      localStorage.setItem('todayDate', todayDate);
+    }
+
+    const fmt = n => n.toFixed(2);
+
+    function updateUI(speed = 0, avg = 0, acc = null) {
+      distEl.textContent  = fmt(totalKm);
+      todayEl.textContent = fmt(todayKm);
+      speedEl.textContent = speed.toFixed(0);
+      avgEl.textContent   = avg.toFixed(0);
+      accEl.textContent   = acc !== null ? acc.toFixed(0) : '–';
+
+      const pct = Math.min(100, (totalKm / GOAL_KM) * 100);
+      barEl.style.width = pct + '%';
+      goalText.textContent = `هدف: ${GOAL_KM} km — ${pct.toFixed(1)}%`;
+
+      if (totalKm >= GOAL_KM) {
+        alertBox.classList.add('show');
+        badge.textContent = '🎉 وقت سرویس!';
+        badge.className = 'badge done';
+        if (!notified) {
+          notified = true;
+          localStorage.setItem('notified', '1');
+          notifyService();
+        }
+      }
+    }
+
+    function setBadge(text, cls) {
+      badge.textContent = text;
+      badge.className = 'badge ' + cls;
+    }
+
+    // نوتیفیکیشن + صدا + ویبره
+    function notifyService() {
+      if ('Notification' in window && Notification.permission === 'granted') {
+        new Notification('⚠️ وقت سرویس ماشین', {
+          body: 'به ۵۰۰۰ کیلومتر رسیدید! لطفاً به تعمیرگاه مراجعه کنید.',
+          icon: 'icons/icon-192.png',
+          vibrate: [500, 200, 500, 200, 500]
+        });
+      }
+      if (navigator.vibrate) navigator.vibrate([500, 200, 500, 200, 500]);
+      // بوق صوتی
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        for (let i = 0; i < 3; i++) {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.frequency.value = 880;
+          const t = ctx.currentTime + i * 0.6;
+          gain.gain.setValueAtTime(0.3, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
+          osc.start(t); osc.stop(t + 0.4);
+        }
+      } catch (e) {}
+    }
+
+    // فرمول Haversine (فاصله بین دو مختصات)
+    function haversine(lat1, lon1, lat2, lon2) {
+      const R = 6371000;
+      const toRad = d => d * Math.PI / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a = Math.sin(dLat/2)**2 +
+                Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+                Math.sin(dLon/2)**2;
+      return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function onPosition(pos) {
+      const { latitude, longitude, speed, accuracy } = pos.coords;
+      const rawSpeedKmh = (speed || 0) * 3.6;
+
+      accEl.textContent = accuracy.toFixed(0);
+
+      // فیلتر دقت پایین
+      if (accuracy > MIN_ACCURACY) {
+        setBadge('📡 دقت GPS پایین...', 'stopped');
+        return;
+      }
+
+      // آیا در حال حرکت است؟
+      const moving = rawSpeedKmh >= DRIVING_SPEED && rawSpeedKmh <= MAX_SPEED;
+
+      if (moving) {
+        setBadge('🚗 در حال حرکت', 'driving');
+      } else {
+        setBadge('⏸ متوقف', 'stopped');
+      }
+
+      // محاسبه مسافت
+      if (lastPos && moving) {
+        const meters = haversine(
+          lastPos.latitude, lastPos.longitude,
+          latitude, longitude
+        );
+        if (meters >= MIN_DISTANCE) {
+          const km = meters / 1000;
+          totalKm += km;
+          todayKm += km;
+          localStorage.setItem('totalKm', totalKm);
+          localStorage.setItem('todayKm', todayKm);
+
+          // شروع جلسه اگر اولین حرکت است
+          if (sessionStartTime === null) {
+            sessionStartTime = Date.now();
+            sessionStartKm = totalKm - km;
+          }
+        }
+      }
+
+      lastPos = { latitude, longitude };
+
+      // میانگین متحرک سرعت (فقط وقتی در حال حرکت)
+      if (moving) {
+        speedSamples.push(rawSpeedKmh);
+        if (speedSamples.length > AVG_WINDOW) speedSamples.shift();
+      }
+      const avg = speedSamples.length
+        ? speedSamples.reduce((a, b) => a + b, 0) / speedSamples.length
+        : 0;
+
+      updateUI(moving ? rawSpeedKmh : 0, avg, accuracy);
+    }
+
+    function onError(err) {
+      console.error(err);
+      setBadge('❌ خطای GPS: ' + err.message, 'stopped');
+    }
+
+    startBtn.onclick = () => {
+      if (!('geolocation' in navigator)) {
+        alert('مرورگر شما از GPS پشتیبانی نمی‌کند');
+        return;
+      }
+      if ('Notification' in window && Notification.permission === 'default') {
+        Notification.requestPermission();
+      }
+      watchId = navigator.geolocation.watchPosition(
+        onPosition, onError,
+        { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 }
+      );
+      startBtn.disabled = true;
+      stopBtn.disabled = false;
+      setBadge('📡 در حال جستجوی GPS...', 'stopped');
+    };
+
+    stopBtn.onclick = () => {
+      if (watchId !== null) {
+        navigator.geolocation.clearWatch(watchId);
+        watchId = null;
+      }
+      lastPos = null;
+      speedSamples = [];
+      sessionStartTime = null;
+      startBtn.disabled = false;
+      stopBtn.disabled = true;
+      setBadge('غیرفعال', 'stopped');
+      updateUI(0, 0, null);
+    };
+
+    resetBtn.onclick = () => {
+      if (confirm('مسافت کل و امروز صفر شود؟')) {
+        totalKm = 0; todayKm = 0; notified = false;
+        sessionStartTime = null; sessionStartKm = 0;
+        speedSamples = [];
+        localStorage.setItem('totalKm', '0');
+        localStorage.setItem('todayKm', '0');
+        localStorage.setItem('notified', '0');
+        alertBox.classList.remove('show');
+        setBadge('غیرفعال', 'stopped');
+        updateUI(0, 0, null);
+      }
+    };
+
+    // ثبت Service Worker
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch(console.error);
+      });
+    }
+
+    // دکمه نصب PWA
+    let deferredPrompt;
+    window.addEventListener('beforeinstallprompt', e => {
+      e.preventDefault();
+      deferredPrompt = e;
+      installBtn.style.display = 'block';
+    });
+    installBtn.onclick = async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      installBtn.style.display = 'none';
+    };
+
+    // نمایش اولیه
+    if (totalKm >= GOAL_KM) {
+      alertBox.classList.add('show');
+      badge.textContent = '🎉 وقت سرویس!';
+      badge.className = 'badge done';
+    }
+    updateUI();
+  </script>
+</body>
+</html>
