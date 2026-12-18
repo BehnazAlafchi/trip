@@ -1,0 +1,4 @@
+mkdir -p icons
+convert -size 512x512 xc:#0ea5e9 -fill white -gravity center \
+  -pointsize 240 -annotate 0 "🚗" icons/icon-512.png
+convert icons/icon-512.png -resize 192x192 icons/icon-192.png
